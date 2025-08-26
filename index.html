@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>StudyFlow — Controle de Estudos</title>
+  <meta name="description" content="App web para gestão de estudos com timer Pomodoro, metas diárias/semanais, controle de disciplinas e tarefas." />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo">📚</div>
+        <div class="brand-name">StudyFlow</div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-link active" data-target="dashboard">Dashboard</button>
+        <button class="nav-link" data-target="tasks">Tarefas</button>
+        <button class="nav-link" data-target="subjects">Disciplinas</button>
+        <button class="nav-link" data-target="calendar">Calendário</button>
+        <button class="nav-link" data-target="sessions">Sessões</button>
+        <button class="nav-link" data-target="reports">Relatórios</button>
+        <button class="nav-link" data-target="settings">Configurações</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="profile-mini">
+          <img id="currentProfileAvatar" class="avatar" alt="">
+          <div class="pinfo"><div id="currentProfileName">Visitante</div><button id="switchProfile" class="ghost small-btn">Trocar/Trancar</button></div>
+        </div>
+        <button id="focusModeBtn" class="ghost">🧘 Modo Foco</button>
+        <button id="exportBtn" class="ghost">⬇️ Exportar</button>
+        <label for="importFile" class="ghost file-label">⬆️ Importar</label>
+        <input id="importFile" type="file" accept="application/json" hidden />
+        <button id="themeToggle" class="ghost">🌗 Tema</button>
+      </div>
+    </aside>
+
+    <main class="content">
+      <!-- QUICK ADD -->
+      <section class="quick-add card">
+        <h2>Adicionar rápido</h2>
+        <form id="quickAddForm">
+          <input id="qaTitle" type="text" placeholder="O que você vai estudar agora?" maxlength="120" required />
+          <select id="qaSubject"></select>
+          <select id="qaPriority">
+            <option value="Média">Prioridade: Média</option>
+            <option value="Alta">Prioridade: Alta</option>
+            <option value="Baixa">Prioridade: Baixa</option>
+          </select>
+          <input id="qaEstimate" type="number" min="5" step="5" placeholder="Estimativa (min)" />
+          <input id="qaDue" type="date" />
+          <select id="qaEisenhower">
+            <option value="Q2">Q2 (Importante, não urgente)</option>
+            <option value="Q1">Q1 (Importante e urgente)</option>
+            <option value="Q3">Q3 (Urgente, não importante)</option>
+            <option value="Q4">Q4 (Não urgente, não importante)</option>
+          </select>
+          <button type="submit">Adicionar</button>
+          <button id="qaDoNow" type="button" class="secondary">Fazer em 2 min</button>
+        </form>
+      </section>
+
+      <!-- DASHBOARD -->
+      <section id="dashboard" class="view active">
+        <div class="grid grid-3">
+          <div class="card kpi">
+            <div class="kpi-label">Foco hoje</div>
+            <div class="kpi-value"><span id="kpiToday">0</span> min</div>
+            <div class="kpi-sub"><span id="kpiTodayGoal">/ 60</span></div>
+            <div class="progress"><div id="progToday" class="bar" style="width:0%"></div></div>
+          </div>
+          <div class="card kpi">
+            <div class="kpi-label">Foco na semana</div>
+            <div class="kpi-value"><span id="kpiWeek">0</span> min</div>
+            <div class="kpi-sub"><span id="kpiWeekGoal">/ 300</span></div>
+            <div class="progress"><div id="progWeek" class="bar" style="width:0%"></div></div>
+          </div>
+          <div class="card kpi">
+            <div class="kpi-label">Dias seguidos</div>
+            <div class="kpi-value"><span id="kpiStreak">0</span> 🔥</div>
+            <div class="kpi-sub">Não quebre a corrente!</div>
+          </div>
+        </div>
+
+        <div class="card">
+            <h3>Progresso por disciplina (semana)</h3>
+            <div id="subjThermo" class="thermo-list"></div>
+          </div>
+
+        <div class="grid grid-2">
+          <div class="card">
+            <h3>Próximas tarefas</h3>
+            <div class="list" id="upcomingTasks"></div>
+          </div>
+          <div class="card">
+            <h3>Mapa de calor (últimos 7 dias)</h3>
+            <div id="heatmap" class="heatmap"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TASKS -->
+      <section id="tasks" class="view">
+        <div class="card controls">
+          <div class="filters">
+            <input id="taskSearch" type="search" placeholder="Buscar tarefas..." />
+            <select id="filterSubject"><option value="">Todas as disciplinas</option></select>
+            <select id="filterPriority">
+              <option value="">Todas prioridades</option>
+              <option value="Alta">Alta</option>
+              <option value="Média">Média</option>
+              <option value="Baixa">Baixa</option>
+            </select>
+            <select id="filterStatus">
+              <option value="">Todas</option>
+              <option value="todo">A fazer</option>
+              <option value="doing">Em andamento</option>
+              <option value="done">Concluídas</option>
+            </select>
+            <select id="sortBy">
+              <option value="due">Ordenar: Prazo</option>
+              <option value="priority">Ordenar: Prioridade</option>
+              <option value="estimate">Ordenar: Estimativa</option>
+              <option value="createdAt">Ordenar: Criação</option>
+            </select>
+          </div>
+          <div class="actions">
+            <button id="suggestNext">🎯 Sugerir próximo</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="task-list" id="taskList"></div>
+        </div>
+      </section>
+
+      <!-- SUBJECTS -->
+      <section id="subjects" class="view">
+        <div class="card">
+          <h3>Disciplinas</h3>
+          <form id="subjectForm" class="inline">
+            <input id="subjectName" type="text" placeholder="Nova disciplina" required maxlength="40" />
+            <input id="subjectColor" type="color" value="#7c3aed" />
+            <button type="submit">Adicionar</button>
+          </form>
+          <div id="subjectList" class="chips"></div>
+        </div>
+      </section>
+
+      <!-- SESSIONS -->
+      <section id="sessions" class="view">
+        <div class="card">
+          <h3>Histórico de sessões</h3>
+          <div id="sessionSummary" class="muted"></div>
+          <div class="session-list" id="sessionList"></div>
+        </div>
+      </section>
+
+      
+      <!-- CALENDAR -->
+      <section id="calendar" class="view">
+        <div class="card">
+          <h3>Calendário semanal (timeboxing)</h3>
+          <form id="blockForm" class="inline">
+            <select id="blockDay">
+              <option value="1">Seg</option>
+              <option value="2">Ter</option>
+              <option value="3">Qua</option>
+              <option value="4">Qui</option>
+              <option value="5">Sex</option>
+              <option value="6">Sáb</option>
+              <option value="0">Dom</option>
+            </select>
+            <input id="blockStart" type="time" required />
+            <input id="blockEnd" type="time" required />
+            <input id="blockTitle" type="text" placeholder="Bloco ou tarefa" required />
+            <select id="blockSubject"></select>
+            <button type="submit">Adicionar bloco</button>
+          </form>
+          <div class="week-grid" id="weekGrid"></div>
+        </div>
+      </section>
+
+      
+      <!-- REPORTS -->
+      <section id="reports" class="view">
+        <div class="card">
+          <h3>Relatórios</h3>
+          <div id="reportSummary" class="report-summary"></div>
+          <div class="inline" style="margin-bottom:8px">
+            <button id="refreshReports">Atualizar gráficos</button>
+          </div>
+          <div class="report-grid">
+            <div class="report-card">
+              <h4>Distribuição por disciplina (semana atual)</h4>
+              <canvas id="chDonut" height="220"></canvas>
+            </div>
+            <div class="report-card">
+              <h4>Tempo por semana (últimas 6)</h4>
+              <canvas id="chWeeklyBars" height="220"></canvas>
+            </div>
+            <div class="report-card">
+              <h4>Tendência diária (30 dias)</h4>
+              <canvas id="chTrend30" height="220"></canvas>
+            </div>
+            <div class="report-card">
+              <h4>Tempo diário por disciplina (14 dias)</h4>
+              <canvas id="chDailyStacked14" height="220"></canvas>
+            </div>
+            <div class="report-card">
+              <h4>Conclusão de meta por disciplina (semana)</h4>
+              <canvas id="chGoalCompletion" height="220"></canvas>
+            </div>
+            <div class="report-card">
+              <h4>Ranking de tarefas concluídas por disciplina</h4>
+              <canvas id="chTasksRank" height="220"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+
+
+      <!-- SETTINGS -->
+      <section id="settings" class="view">
+        <div class="card">
+          <h3>Metas e Pomodoro</h3>
+          <h4>Metas semanais por disciplina</h4>
+          <div id="subjectGoalsBox" class="subject-goals-box"></div>
+          <form id="settingsForm" class="settings-form">
+            <h4>Persistência e Sincronização</h4>
+            <div class="inline" id="advancedLockRow">
+              <span class="muted small">Opções avançadas (Gist)</span>
+              <button id="unlockAdvanced" type="button">Desbloquear</button>
+            </div>
+            <div id="advancedSync" class="advanced-locked">
+              <label><input id="lockNavWhileFocus" type="checkbox" /> Bloquear navegação enquanto estiver em foco</label>
+              <label>GitHub Token (escopo gist) <input id="ghToken" type="password" placeholder="ghp_... (opcional para sync na nuvem)" /></label>
+              <label>Gist ID <input id="ghGistId" type="text" placeholder="ex.: a1b2c3d4..." /></label>
+              <label>Arquivo no Gist <input id="ghFilename" type="text" value="studyflow_state.json" /></label>
+              <label><input id="ghAutoSync" type="checkbox" /> Sincronizar automaticamente</label>
+              <label>Intervalo de autosync (min) <input id="ghIntervalMin" type="number" min="1" value="15" /></label>
+              <div class="inline">
+                <button id="ghSyncNow" type="button">Sincronizar agora</button>
+                <button id="ghLoadNow" type="button" class="secondary">Carregar do Gist</button>
+              </div>
+            </div>
+            <h4>Persistência e Sincronização</h4>
+            <label><input id="lockNavWhileFocus" type="checkbox" /> Bloquear navegação enquanto estiver em foco</label>
+            <label>GitHub Token (escopo gist) <input id="ghToken" type="password" placeholder="ghp_... (opcional para sync na nuvem)" /></label>
+            <label>Gist ID <input id="ghGistId" type="text" placeholder="ex.: a1b2c3d4..." /></label>
+            <label>Arquivo no Gist <input id="ghFilename" type="text" value="studyflow_state.json" /></label>
+            <label><input id="ghAutoSync" type="checkbox" /> Sincronizar automaticamente</label>
+            <label>Intervalo de autosync (min) <input id="ghIntervalMin" type="number" min="1" value="15" /></label>
+            <div class="inline">
+              <button id="ghSyncNow" type="button">Sincronizar agora</button>
+              <button id="ghLoadNow" type="button" class="secondary">Carregar do Gist</button>
+            </div>
+            <label>Meta diária (min) <input id="goalDaily" type="number" min="10" step="5" /></label>
+            <label>Meta semanal (min) <input id="goalWeekly" type="number" min="60" step="10" /></label>
+            <label>Pomodoro (min) <input id="pomodoroLen" type="number" min="10" step="1" /></label>
+            <label>Pausa curta (min) <input id="shortBreakLen" type="number" min="3" step="1" /></label>
+            <label>Pausa longa (min) <input id="longBreakLen" type="number" min="5" step="1" /></label>
+            <label>Intervalo de pomodoros p/ pausa longa <input id="longBreakEvery" type="number" min="2" max="8" step="1" /></label>
+            <button type="submit">Salvar</button>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <!-- TIMER PANEL -->
+    <aside class="timer-panel">
+      <div class="card timer-card">
+        <h3>Timer</h3>
+        <div id="currentTaskTitle" class="muted small">Nenhuma tarefa selecionada</div>
+        <div class="timer-display" id="timerDisplay">25:00</div>
+        <div class="timer-controls">
+          <button id="startTimer">▶️</button>
+          <button id="pauseTimer" disabled>⏸</button>
+          <button id="resetTimer" disabled>⟲</button>
+        </div>
+        <div class="timer-modes">
+          <button data-mode="focus" class="pill active">Foco</button>
+          <button data-mode="short" class="pill">Pausa curta</button>
+          <button data-mode="long" class="pill">Pausa longa</button>
+        </div>
+        <div class="timer-extras">
+          <button id="starter2min" class="secondary">Começar por 2 min</button>
+          <button id="fullscreenFocus" class="secondary">Tela cheia</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Focus Overlay -->
+  <div id="focusOverlay" class="focus-overlay" hidden>
+    <div class="focus-container">
+      <div class="focus-task" id="focusTask">Foco</div>
+      <div class="focus-time" id="focusTime">25:00</div>
+      <div class="focus-controls">
+        <button id="focusPlay">▶️</button>
+        <button id="focusPause" disabled>⏸</button>
+        <button id="focusExit">Sair</button>
+      </div>
+      <div class="focus-tip" id="focusTip">Dica: reduza a tarefa ao próximo passo de 2 minutos.</div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="app.js"></script>
+
+  <!-- Profile Overlay -->
+  <div id="profileOverlay" class="profile-overlay">
+    <div class="profile-card">
+      <button id="profileClose" class="close-x" title="Fechar">×</button>
+      <h3>Bem-vindo(a)</h3>
+      <p class="muted">Crie um perfil ou entre para ver apenas os seus dados.</p>
+      <div class="profile-columns">
+        <div class="profile-col">
+          <h4>Entrar</h4>
+          <select id="signinProfile"></select>
+          <input id="signinPassword" type="password" placeholder="Senha" />
+          <button id="signinBtn">Entrar</button>
+        </div>
+        <div class="profile-col">
+          <h4>Novo perfil</h4>
+          <input id="signupName" type="text" placeholder="Seu nome" />
+          <input id="signupPassword" type="password" placeholder="Senha (mín. 4 caracteres)" />
+          <label class="upload-label">Foto (opcional)<input id="signupAvatar" type="file" accept="image/*" hidden /></label>
+          <button id="signupBtn" class="primary">Criar perfil</button>
+        </div>
+      </div>
+      <div class="muted small">Dica: cada perfil guarda dados separados. Sem servidor.</div>
+    </div>
+  </div>
+
+</body>
+</html>
